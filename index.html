@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard - CMS</title>
+<meta name="claude:search" content="Clickable prototype of the Liferay CMS Dashboard built with the Lexicon design system. The metric headlines, vocabulary, category and tag counts and the inventory analysis bars open the Contents, Files, All or Categorization lists already filtered by create date, asset type or category. Light layout with a sidebar, summary cards and a bar breakdown.">
+
+<script>(function(){
+  var S=['light','light-hc','dark','dark-hc'];
+  function apply(){try{
+    var r=document.documentElement;
+    var s=localStorage.getItem('vanilla-skin')||'light';
+    S.forEach(function(c){r.classList.remove(c);});
+    r.classList.add(S.indexOf(s)>-1?s:'light');
+    /* CMS prototype: CMS Style radii always on (4 / 8 / 16). */
+    r.style.setProperty('--rounded-sm','4px');
+    r.style.setProperty('--rounded-md','8px');
+    r.style.setProperty('--rounded-lg','16px');
+  }catch(e){}}
+  apply();
+  window.addEventListener('pageshow',apply);
+})()</script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="tokens-high-contrast.css">
+<link rel="stylesheet" href="tokens-dark.css">
+<link rel="stylesheet" href="components.css">
+<script src="icons.js"></script>
+
+<style>
+  /* ── Prototype-only layout glue (tokens only). Every visual piece is a kit component. ── */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--color-white); font-family: var(--font-family-base); color: var(--color-dark); }
+
+  .app { display: flex; flex-direction: column; height: 100vh; }
+  .app-row { display: flex; flex: 1 1 auto; min-height: 0; }
+
+  /* Top bar + sidebar (same shell as cms-contents.html) */
+  .app .control-menu { height: 56px; flex-shrink: 0; border-bottom-color: var(--color-secondary-l2); }
+  .app .control-menu__title { font-size: var(--font-size-xl); }
+  .brand { display: inline-flex; align-items: center; gap: var(--spacing-3); }
+  .app .cms-menu { flex-shrink: 0; overflow-y: auto; padding-top: var(--spacing-5); }
+  .app .cms-menu .vert-nav__item { text-decoration: none; }
+  .vert-nav__list { list-style: none; margin: 0; padding: 0; }
+
+  /* Main column */
+  .page { flex: 1 1 auto; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; }
+  .page__head { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-5); padding: var(--spacing-6) var(--spacing-7) var(--spacing-5); }
+  .page__title { margin: 0; font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); color: var(--color-dark); }
+  .page__head .cms-breadcrumb { margin: 0; }
+  .tabs-row { padding: 0 var(--spacing-5); border-bottom: 1px solid var(--color-secondary-l2); }
+
+  /* Proposal switch (prototype control, not product UI) */
+
+  /* Menus (open/close as in the kit's skin selector pattern) */
+  .menu-anchor { position: relative; display: inline-flex; }
+  .menu-anchor > .dropdown { position: absolute; top: calc(100% + var(--spacing-2)); z-index: 40; min-width: 180px; }
+  .menu-anchor > .dropdown--end { right: 0; }
+  .menu-anchor > .dropdown--start { left: 0; }
+  .menu-anchor:not(.is-open) > .dropdown { display: none; }
+
+  /* ── Dashboard ── */
+  .dash { display: flex; flex-direction: column; gap: var(--spacing-8); padding: var(--spacing-6) var(--spacing-7) var(--spacing-10); }
+  .dash__filters { display: flex; flex-wrap: wrap; gap: var(--spacing-4); }
+  .dash__block { display: flex; flex-direction: column; gap: var(--spacing-3); }
+  .dash__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: var(--spacing-6); }
+  .dash .sheet { padding: var(--spacing-5) var(--spacing-6); }
+
+  .panel { display: flex; flex-direction: column; gap: var(--spacing-2); }
+  .panel .section { padding: 0; }
+  .panel__text { margin: 0; font-size: var(--font-size-base); line-height: var(--line-height-base); color: var(--color-secondary); }
+
+  /* Metric headline */
+  .metric { font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); line-height: 1.25; color: var(--color-dark); }
+  .panel__metric { margin-top: var(--spacing-4); display: flex; }
+  /* Headline = dark underlined link */
+  a.metric { color: var(--color-dark); text-decoration: underline; text-decoration-thickness: calc(var(--spacing-1) / 2); text-underline-offset: var(--spacing-2); border-radius: var(--rounded-sm); }
+  a.metric:hover { color: var(--color-dark); text-decoration-thickness: var(--spacing-1); }
+  a.metric:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
+
+  .trend { display: flex; align-items: center; gap: var(--spacing-2); margin: 0; font-size: var(--font-size-base); color: var(--color-secondary); }
+  .trend__value--up { color: var(--color-success); }
+  .trend__value--down { color: var(--color-danger); }
+
+  /* Vocabularies / categories / tags row */
+  .panel__meta { display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; gap: var(--spacing-3); margin-top: var(--spacing-5); }
+  .panel__meta > * { justify-self: start; }
+  .panel__meta .btn--borderless { margin-left: calc(var(--spacing-5) * -1 + 1px); }
+  .meta-static { display: inline-flex; align-items: center; gap: var(--spacing-3); font-size: var(--font-size-base); color: var(--color-dark); opacity: 0.55; }
+
+  /* Inventory analysis */
+  .analysis-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-2) var(--spacing-3); margin-top: var(--spacing-4); }
+  .analysis-filters__label { font-size: var(--font-size-base); font-weight: var(--font-weight-bold); color: var(--color-dark); }
+  .analysis-filters__label + .menu-anchor { margin-right: var(--spacing-5); }
+  .analysis { margin-top: var(--spacing-4); }
+  .analysis .table { width: 100%; }
+  .analysis th:first-child { width: 220px; }
+  .analysis th:last-child, .analysis td:last-child { width: 140px; text-align: right; }
+  .analysis td:last-child { font-weight: var(--font-weight-bold); }
+  .analysis td:first-child .btn--borderless { margin-left: calc(var(--spacing-5) * -1 + 1px); }
+  /* Clickable bar: the whole bar cell is the hit area */
+  .bar-link { display: block; padding: var(--spacing-3); border-radius: var(--rounded-md); color: inherit; text-decoration: none; cursor: pointer; }
+  .bar-link:hover { color: inherit; }
+  .bar-link:hover .progress__fill { background: var(--color-primary-d1); }
+  /* Bar count = dark underlined link, same style as the card headlines */
+  .bar-link .progress__value { color: var(--color-dark); text-decoration: underline; text-decoration-thickness: calc(var(--spacing-1) / 2); text-underline-offset: var(--spacing-1); }
+  .bar-link:hover .progress__value { text-decoration-thickness: var(--spacing-1); }
+  .bar-link:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
+  .bar-link:hover { background: var(--color-light); }
+  .analysis .pagination, .panel .pagination { padding: var(--spacing-4) 0 0; }
+
+  /* ── List views (Contents / Files / All / Categorization) ── */
+  .page .management-toolbar { border-bottom: 0; }
+  .page .search .input__field { height: 32px; }
+  .results-labels { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-3); }
+  .table-wrap { padding-top: var(--spacing-4); }
+  .page .table-wrap .table { width: 100%; }
+  .page .table .table__icon { width: 16px; height: 16px; }
+  .cell-inline { display: inline-flex; align-items: center; gap: var(--spacing-3); }
+  .cell-muted { color: var(--color-dark); opacity: 0.55; }
+  .icon--content { color: var(--color-chart-blue-l1); }
+  .icon--basic { color: var(--color-secondary); }
+  .icon--blog { color: var(--color-chart-green); }
+  .icon--video { color: var(--color-chart-red-l1); }
+  .icon--image { color: var(--color-chart-purple); }
+  .icon--doc { color: var(--color-chart-orange); }
+  .row-empty td { text-align: center; padding: var(--spacing-10) var(--spacing-5); }
+  .page > .pagination { padding: var(--spacing-5) var(--spacing-7) var(--spacing-8); }
+</style>
+</head>
+<body>
+
+<!-- EDIT BELOW. Compose with classes from components.css only. -->
+
+<div class="app">
+
+  <!-- ═════════ Top bar ═════════ -->
+  <header class="control-menu">
+    <div class="control-menu__left">
+      <div class="control-menu__btns">
+        <button class="control-menu__btn" type="button" aria-label="Toggle Product Menu">
+          <svg class="lexicon-icon"><use href="#product-menu-open"></use></svg>
+        </button>
+      </div>
+      <span class="brand">
+        <span class="sticker sticker--outline sticker--primary" aria-hidden="true"><svg class="lexicon-icon lexicon-icon-sm"><use href="#document-vector"></use></svg></span>
+        <span class="control-menu__title">Liferay CMS</span>
+      </span>
+    </div>
+    <div class="control-menu__right">
+      <button class="control-menu__btn" type="button" aria-label="Open Applications Menu">
+        <svg class="lexicon-icon"><use href="#grid"></use></svg>
+      </button>
+      <span class="sticker sticker--lg sticker--circle sticker--outline sticker--warning" aria-label="Test Test" role="img">
+        <svg class="lexicon-icon"><use href="#user"></use></svg>
+      </span>
+    </div>
+  </header>
+
+  <div class="app-row">
+
+    <!-- ═════════ Sidebar ═════════ -->
+    <nav class="cms-menu" aria-label="CMS Navigation">
+      <ul class="cms-menu__groups">
+        <li>
+          <ul class="vert-nav__list">
+            <li><a href="#" class="vert-nav__item"><span class="vert-nav__icon-cell"><svg class="lexicon-icon vert-nav__icon"><use href="#home"></use></svg></span>Home</a></li>
+            <li><a href="#/dashboard" class="vert-nav__item" data-nav="dashboard"><span class="vert-nav__icon-cell"><svg class="lexicon-icon vert-nav__icon"><use href="#analytics"></use></svg></span>Dashboard</a></li>
+            <li><a href="#" class="vert-nav__item"><span class="vert-nav__icon-cell"><svg class="lexicon-icon vert-nav__icon"><use href="#users"></use></svg></span>Shared with Me</a></li>
+          </ul>
+        </li>
+        <li>
+          <button class="vert-nav__group-header" type="button" aria-expanded="true">Assets <svg class="lexicon-icon"><use href="#angle-down-small"></use></svg></button>
+          <ul class="vert-nav__list">
+            <li><a href="#/all" class="vert-nav__item" data-nav="all"><span class="vert-nav__icon-cell"><svg class="lexicon-icon vert-nav__icon"><use href="#sheets"></use></svg></span>All</a></li>
+            <li><a href="#/contents" class="vert-nav__item" data-nav="contents"><span class="vert-nav__icon-cell"><svg class="lexicon-icon vert-nav__icon"><use href="#catalog"></use></svg></span>Contents</a></li>
+            <li><a href="#/files" class="vert-nav__item" data-nav="files"><span class="vert-nav__icon-cell"><svg class="lexicon-icon vert-nav__icon"><use href="#documents-and-media"></use></svg></span>Files</a></li>
+          </ul>
+        </li>
+        <li>
+          <button class="vert-nav__group-header" type="button" aria-expanded="true">Admin <svg class="lexicon-icon"><use href="#angle-down-small"></use></svg></button>
+          <ul class="vert-nav__list">
+            <li><a href="#" class="vert-nav__item"><span class="vert-nav__icon-cell"><svg class="lexicon-icon vert-nav__icon"><use href="#edit-layout"></use></svg></span>Content Structures</a></li>
+            <li><a href="#/vocabularies" class="vert-nav__item" data-nav="categorization"><span class="vert-nav__icon-cell"><svg class="lexicon-icon vert-nav__icon"><use href="#vocabulary"></use></svg></span>Categorization</a></li>
+          </ul>
+        </li>
+        <li>
+          <button class="vert-nav__group-header" type="button" aria-expanded="true">Planning <svg class="lexicon-icon"><use href="#angle-down-small"></use></svg></button>
+          <ul class="vert-nav__list">
+            <li><a href="#" class="vert-nav__item"><span class="vert-nav__icon-cell"><svg class="lexicon-icon vert-nav__icon"><use href="#paste"></use></svg></span>Tasks</a></li>
+          </ul>
+        </li>
+        <li>
+          <div class="vert-nav__group-header">
+            Spaces
+            <span class="vert-nav__group-actions">
+              <button class="btn btn--secondary btn--xs btn--icon" type="button" aria-label="Add Space">
+                <svg class="lexicon-icon lexicon-icon-sm"><use href="#plus"></use></svg>
+              </button>
+              <svg class="lexicon-icon"><use href="#angle-down-small"></use></svg>
+            </span>
+          </div>
+          <ul class="vert-nav__list">
+            <li><a href="#" class="vert-nav__item"><span class="vert-nav__icon-cell"><span class="sticker sticker--outline sticker--primary">M</span></span>Marketing</a></li>
+            <li><a href="#" class="vert-nav__item"><span class="vert-nav__icon-cell"><span class="sticker sticker--outline sticker--warning">P</span></span>Product Docs</a></li>
+            <li><a href="#" class="vert-nav__item"><span class="vert-nav__icon-cell"><span class="sticker sticker--outline sticker--success">B</span></span>Brand Assets</a></li>
+            <li><a href="#" class="vert-nav__item"><span class="vert-nav__icon-cell"><span class="sticker sticker--outline sticker--danger">H</span></span>HR &amp; People</a></li>
+            <li><a href="#" class="vert-nav__item"><span class="vert-nav__icon-cell"><svg class="lexicon-icon vert-nav__icon"><use href="#box-container"></use></svg></span>All Spaces (4)</a></li>
+          </ul>
+        </li>
+        <li>
+          <ul class="vert-nav__list">
+            <li><a href="#" class="vert-nav__item"><span class="vert-nav__icon-cell"><svg class="lexicon-icon vert-nav__icon"><use href="#trash"></use></svg></span>Recycle Bin</a></li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+
+    <!-- ═════════ Main (rendered per route) ═════════ -->
+    <main class="page" id="page"></main>
+  </div>
+</div>
+
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  /* ═════════ Data ═════════ */
+  var NOW = new Date('2026-12-09T12:00:00');
+  var DAY = 864e5;
+  var PERIODS = { 7: 'Last 7 Days', 30: 'Last 30 Days', 90: 'Last 90 Days' };
+
+  var SPACES = {
+    marketing: { name: 'Marketing', initial: 'M', tone: 'sticker--primary' },
+    docs:      { name: 'Product Docs', initial: 'P', tone: 'sticker--warning' },
+    brand:     { name: 'Brand Assets', initial: 'B', tone: 'sticker--success' },
+    hr:        { name: 'HR & People', initial: 'H', tone: 'sticker--danger' }
+  };
+  var TYPES = {
+    'Basic Web Content': { icon: 'forms', cls: 'icon--basic' },
+    'Blog':              { icon: 'blogs', cls: 'icon--blog' },
+    'Event':             { icon: 'web-content', cls: 'icon--content' },
+    'Event Recap':       { icon: 'web-content', cls: 'icon--content' },
+    'External Video':    { icon: 'document-multimedia', cls: 'icon--video' },
+    'Document':          { icon: 'document-pdf', cls: 'icon--doc' },
+    'Spreadsheet':       { icon: 'document-text', cls: 'icon--doc' },
+    'Image':             { icon: 'document-image', cls: 'icon--image' },
+    'Video':             { icon: 'document-multimedia', cls: 'icon--video' }
+  };
+
+  /* Vocabularies: type = asset type they apply to (content | file | all) */
+  var VOCABS = [
+    { id: 'product-areas',  name: 'Product Areas',  type: 'content', scope: ['Marketing', 'Product Docs'], created: '2026-12-07T09:30' },
+    { id: 'document-types', name: 'Document Types', type: 'file',    scope: ['All Spaces'],                created: '2026-10-02T11:05' },
+    { id: 'regions',        name: 'Regions',        type: 'all',     scope: ['All Spaces'],                created: '2026-07-14T10:00' },
+    { id: 'audience',       name: 'Audience',       type: 'all',     scope: ['Marketing'],                 created: '2026-06-20T15:20' }
+  ];
+  var CATS = [
+    { name: 'Commerce',  vocab: 'product-areas',  created: '2026-12-07T09:34' },
+    { name: 'Analytics', vocab: 'product-areas',  created: '2026-12-08T14:02' },
+    { name: 'Invoices',  vocab: 'document-types', created: '2026-12-05T10:18' },
+    { name: 'Contracts', vocab: 'document-types', created: '2026-10-02T11:07' },
+    { name: 'Reports',   vocab: 'document-types', created: '2026-10-02T11:08' },
+    { name: 'EMEA',      vocab: 'regions',        created: '2026-07-14T10:02' },
+    { name: 'Americas',  vocab: 'regions',        created: '2026-07-14T10:03' },
+    { name: 'APAC',      vocab: 'regions',        created: '2026-07-14T10:03' },
+    { name: 'Partners',  vocab: 'audience',       created: '2026-06-20T15:22' },
+    { name: 'Customers', vocab: 'audience',       created: '2026-06-20T15:23' }
+  ];
+  /* Tags: type = asset type they were created on */
+  var TAGS = [
+    { name: 'black-friday',  type: 'content', usages: 3, created: '2026-12-04T16:35' },
+    { name: 'press',         type: 'file',    usages: 2, created: '2026-12-08T08:50' },
+    { name: 'brand-kit',     type: 'file',    usages: 2, created: '2026-12-06T12:10' },
+    { name: 'q4-report',     type: 'file',    usages: 1, created: '2026-12-03T17:45' },
+    { name: 'logo',          type: 'file',    usages: 4, created: '2026-10-20T09:12' },
+    { name: 'devcon',        type: 'content', usages: 6, created: '2026-10-15T08:16' },
+    { name: 'onboarding',    type: 'content', usages: 5, created: '2026-10-14T10:19' },
+    { name: 'release-notes', type: 'content', usages: 8, created: '2026-10-14T10:19' },
+    { name: 'legal',         type: 'file',    usages: 3, created: '2026-07-02T13:40' }
+  ];
+
+  /* Assets: [kind, title, type, space, author, created, status, categories] */
+  var ASSETS = [
+    ['content', 'Holiday Campaign Landing',          'Basic Web Content', 'marketing', 'Ana López',   '2026-12-08T10:12', 'Approved', ['Commerce']],
+    ['content', 'Black Friday Results Recap',        'Blog',              'marketing', 'Mark Chen',   '2026-12-04T16:40', 'Draft',    ['Analytics']],
+    ['content', 'Year in Review 2026',               'Blog',              'docs',      'Priya Nair',  '2026-11-26T09:05', 'Approved', []],
+    ['content', 'DEVCON 2026 Highlights',            'Event Recap',       'marketing', 'Ana López',   '2026-11-20T13:22', 'Approved', ['EMEA']],
+    ['content', 'Winter Benefits Update',            'Basic Web Content', 'hr',        'Jonas Weber', '2026-11-14T11:48', 'Approved', []],
+    ['content', 'Madrid Meetup Recap',               'Event Recap',       'marketing', 'Ana López',   '2026-10-16T11:43', 'Approved', ['EMEA']],
+    ['content', 'Liferay DEVCON 2026',               'Event',             'marketing', 'Mark Chen',   '2026-10-15T08:16', 'Approved', []],
+    ['content', 'Welcome to Our New Hires',          'Blog',              'hr',        'Jonas Weber', '2026-10-14T10:19', 'Approved', []],
+    ['content', 'Quick Start in 5 Minutes',          'External Video',    'docs',      'Priya Nair',  '2026-10-14T10:19', 'Approved', []],
+    ['content', 'Spring Launch Teaser',              'External Video',    'marketing', 'Mark Chen',   '2026-10-14T10:19', 'Approved', ['Americas']],
+    ['content', 'Brand Voice Guidelines',            'Basic Web Content', 'brand',     'Ana López',   '2026-10-13T16:02', 'Approved', []],
+    ['content', 'Holiday Calendar 2026',             'Basic Web Content', 'hr',        'Jonas Weber', '2026-10-13T09:45', 'Approved', []],
+    ['file',    'q4-revenue-report.pdf',             'Document',          'docs',      'Priya Nair',  '2026-12-09T09:15', 'Approved', []],
+    ['file',    'brand-guidelines-2027.pdf',         'Document',          'brand',     'Ana López',   '2026-12-08T15:31', 'Approved', []],
+    ['file',    'hero-banner-winter.png',            'Image',             'marketing', 'Mark Chen',   '2026-12-08T11:02', 'Approved', []],
+    ['file',    'product-tour-2027.mp4',             'Video',             'docs',      'Priya Nair',  '2026-12-07T17:20', 'Draft',    []],
+    ['file',    'press-release-december.pdf',        'Document',          'marketing', 'Ana López',   '2026-12-06T10:44', 'Approved', []],
+    ['file',    'team-offsite-madrid.jpg',           'Image',             'hr',        'Jonas Weber', '2026-12-05T18:03', 'Approved', []],
+    ['file',    'invoice-1042.pdf',                  'Document',          'brand',     'Jonas Weber', '2026-12-04T09:27', 'Approved', ['Invoices']],
+    ['file',    'logo-dark.svg',                     'Image',             'brand',     'Mark Chen',   '2026-12-03T14:56', 'Approved', []],
+    ['file',    'holiday-card.png',                  'Image',             'hr',        'Jonas Weber', '2026-11-30T12:00', 'Approved', []],
+    ['file',    'onboarding-checklist.pdf',          'Document',          'hr',        'Jonas Weber', '2026-11-28T09:40', 'Approved', []],
+    ['file',    'webinar-recording.mp4',             'Video',             'marketing', 'Mark Chen',   '2026-11-27T16:15', 'Approved', []],
+    ['file',    'office-map.pdf',                    'Document',          'hr',        'Jonas Weber', '2026-11-26T10:30', 'Approved', ['EMEA']],
+    ['file',    'price-list-2027.xlsx',              'Spreadsheet',       'marketing', 'Ana López',   '2026-11-25T15:05', 'Approved', []],
+    ['file',    'contract-template.docx',            'Document',          'brand',     'Ana López',   '2026-10-02T11:30', 'Approved', ['Contracts']],
+    ['file',    'annual-report-2025.pdf',            'Document',          'docs',      'Priya Nair',  '2026-10-05T09:00', 'Approved', ['Reports']],
+    ['file',    'logo.svg',                          'Image',             'brand',     'Mark Chen',   '2026-10-20T09:12', 'Approved', []],
+    ['file',    'devcon-photo-01.jpg',               'Image',             'marketing', 'Mark Chen',   '2026-10-15T19:30', 'Approved', ['EMEA']]
+  ].map(function (r) {
+    return { kind: r[0], title: r[1], type: r[2], space: r[3], author: r[4], created: new Date(r[5]), status: r[6], cats: r[7] };
+  });
+  [VOCABS, CATS, TAGS].forEach(function (set) { set.forEach(function (x) { x.created = new Date(x.created); }); });
+
+  /* ═════════ Helpers ═════════ */
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function ico(name, cls) { return '<svg class="lexicon-icon' + (cls ? ' ' + cls : '') + '"><use href="#' + name + '"></use></svg>'; }
+  function age(d) { return (NOW - d) / DAY; }
+  function inPeriod(d, days) { var a = age(d); return a >= 0 && a < days; }
+  function inPrev(d, days) { var a = age(d); return a >= days && a < days * 2; }
+  function fmt(d) { return d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function typeMatches(t, kind) { return t === 'all' || t === kind; }
+  function vocabById(id) { return VOCABS.filter(function (v) { return v.id === id; })[0]; }
+  var KIND_LABEL = { content: 'Contents', file: 'Files' };
+  var TYPE_LABEL = { content: 'Contents', file: 'Files', all: 'All Asset Types' };
+
+  function href(view, params) {
+    params = params || {};
+    var q = Object.keys(params).filter(function (k) { return params[k] != null && params[k] !== ''; })
+      .map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
+    return '#/' + view + (q ? '?' + q : '');
+  }
+  /* Routes live in memory (not in the URL hash) so the page also works inside a sandboxed frame.
+     Links keep an href="#/view?filter=…" for readability; clicks are intercepted below. */
+  var current = /^#\//.test(location.hash) ? location.hash : '#/dashboard';
+  /* Inside a host frame (e.g. a shared Claude artifact) the browser history belongs to the host: don't push to it. */
+  var framed = (function () { try { return window.self !== window.top; } catch (err) { return true; } })();
+  function navigate(url) {
+    current = url;
+    if (!framed) { try { history.pushState({ route: url }, ''); } catch (err) {} }
+    render();
+  }
+  function parse() {
+    var h = current.replace(/^#\/?/, '');
+    var parts = h.split('?');
+    var params = {};
+    (parts[1] || '').split('&').forEach(function (p) {
+      if (!p) return;
+      var kv = p.split('=');
+      params[decodeURIComponent(kv[0])] = decodeURIComponent(kv[1] || '');
+    });
+    return { view: parts[0] || 'dashboard', params: params };
+  }
+
+  /* ═════════ State ═════════ */
+  var period = { content: 7, file: 7 };
+
+  /* Interactive elements.
+     kind: 'metric' (card headline → dark underlined link) | 'meta' (vocabulary / category / tag count) | 'name' (analysis category) → borderless buttons */
+  function action(kind, url, text, icon) {
+    if (kind === 'metric') return '<a class="metric" href="' + url + '">' + esc(text) + '</a>';
+    return '<a class="btn btn--borderless btn--sm" href="' + url + '">' + (icon ? ico(icon) : '') + esc(text) + '</a>';
+  }
+
+  /* ═════════ Dashboard ═════════ */
+  function periodMenu(kind) {
+    var p = period[kind];
+    return '<div class="menu-anchor" data-menu>' +
+      '<button class="btn btn--borderless btn--sm" type="button" aria-haspopup="menu" aria-expanded="false" data-menu-trigger>' + PERIODS[p] + ico('caret-bottom', 'lexicon-icon-sm') + '</button>' +
+      '<ul class="dropdown dropdown--end" role="menu">' +
+      Object.keys(PERIODS).map(function (k) {
+        var on = +k === p;
+        return '<li><button class="dropdown__item' + (on ? ' is-active' : '') + '" type="button" role="menuitemradio" aria-checked="' + on + '" data-period="' + k + '" data-kind="' + kind + '">' +
+          '<svg class="lexicon-icon dropdown__item-icon"' + (on ? '' : ' style="visibility: hidden"') + '><use href="#check"></use></svg>' + PERIODS[k] + '</button></li>';
+      }).join('') +
+      '</ul></div>';
+  }
+
+  function whatIsNewCard(kind) {
+    var p = period[kind];
+    var cur = ASSETS.filter(function (a) { return a.kind === kind && inPeriod(a.created, p); }).length;
+    var prev = ASSETS.filter(function (a) { return a.kind === kind && inPrev(a.created, p); }).length;
+    var vocabs = VOCABS.filter(function (v) { return typeMatches(v.type, kind) && inPeriod(v.created, p); });
+    var cats = CATS.filter(function (c) { return typeMatches(vocabById(c.vocab).type, kind) && inPeriod(c.created, p); });
+    var tags = TAGS.filter(function (t) { return t.type === kind && inPeriod(t.created, p); });
+
+    var change = prev ? Math.round((cur - prev) / prev * 100) : (cur ? 100 : 0);
+    var trend = change > 0 ? ['caret-top', 'trend__value--up'] : change < 0 ? ['caret-bottom', 'trend__value--down'] : [null, ''];
+
+    var title = kind === 'content' ? 'Content' : 'Files';
+    var desc = kind === 'content'
+      ? 'This metric calculates the total amount of content assets created in your spaces.'
+      : 'This metric calculates the total amount of files created in your spaces.';
+    var metricText = kind === 'content' ? plural(cur, 'New Content Item', 'New Content Items') : plural(cur, 'New File', 'New Files');
+    var filters = { created: p, type: kind };
+
+    /* Categories link: one vocabulary → its category list; several → the vocabulary list */
+    var catVocabs = cats.map(function (c) { return c.vocab; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+    var catUrl = catVocabs.length === 1
+      ? href('categories', { vocabulary: catVocabs[0], created: p, type: kind })
+      : href('vocabularies', filters);
+
+    function meta(list, one, many, icon, url) {
+      var text = plural(list.length, one, many);
+      if (!list.length) return '<span class="meta-static">' + ico(icon) + text + '</span>';
+      return action('meta', url, text, icon);
+    }
+
+    return '<section class="sheet"><div class="panel">' +
+      '<header class="section section--borderless"><h3 class="section__title">' + title + '</h3>' + periodMenu(kind) + '</header>' +
+      '<p class="panel__text">' + desc + '</p>' +
+      '<div class="panel__metric">' + (cur ? action('metric', href(kind === 'content' ? 'contents' : 'files', { created: p }), metricText) : '<span class="metric">' + metricText + '</span>') + '</div>' +
+      '<p class="trend">' + (trend[0] ? ico(trend[0], 'lexicon-icon-sm ' + trend[1]) : '') +
+        '<span class="' + trend[1] + '">' + Math.abs(change) + '%</span> vs. Previous Period</p>' +
+      '<div class="panel__meta">' +
+        meta(vocabs, 'Vocabulary', 'Vocabularies', 'vocabulary', href('vocabularies', filters)) +
+        meta(cats, 'Category', 'Categories', 'categories', catUrl) +
+        meta(tags, 'Tag', 'Tags', 'tag', href('tags', filters)) +
+      '</div>' +
+    '</div></section>';
+  }
+
+  function analysisCard() {
+    var counts = {};
+    ASSETS.forEach(function (a) {
+      (a.cats.length ? a.cats : ['__none']).forEach(function (c) { counts[c] = (counts[c] || 0) + 1; });
+    });
+    var total = ASSETS.length;
+    var rows = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a] || a.localeCompare(b); });
+
+    var body = rows.map(function (key) {
+      var n = counts[key];
+      var name = key === '__none' ? 'No Category' : key;
+      var url = href('all', { category: key === '__none' ? 'none' : key });
+      var pct = (n / total * 100).toFixed(2) + '%';
+      var label = 'View ' + plural(n, 'Asset', 'Assets') + (key === '__none' ? ' with No Category' : ' in ' + name);
+      return '<tr>' +
+        '<td>' + action('name', url, name) + '</td>' +
+        '<td><a class="bar-link" href="' + url + '" aria-label="' + esc(label) + '" title="' + esc(label) + '">' +
+          '<div class="progress"><div class="progress__bar"><div class="progress__fill" style="width: ' + pct + '"></div></div>' +
+          '<span class="progress__value">' + n + '</span></div></a></td>' +
+        '<td>' + pct + '</td>' +
+      '</tr>';
+    }).join('');
+
+    function filterBtn(icon, text) {
+      return '<button class="btn btn--borderless btn--sm" type="button">' + (icon ? ico(icon) : '') + text + ico('caret-bottom', 'lexicon-icon-sm') + '</button>';
+    }
+
+    return '<section class="sheet"><div class="panel">' +
+      '<header class="section section--borderless"><h3 class="section__title">Inventory Analysis</h3>' +
+        '<button class="btn btn--secondary btn--sm" type="button">' + ico('polls') + 'Chart' + ico('caret-bottom', 'lexicon-icon-sm') + '</button></header>' +
+      '<p class="panel__text">This report provides a breakdown of total assets by categorization, content structure type, or space.</p>' +
+      '<div class="analysis-filters">' +
+        '<span class="analysis-filters__label">Group By</span><span class="menu-anchor">' + filterBtn(null, 'Category') + '</span>' +
+        '<span class="analysis-filters__label">Filter By</span>' +
+        filterBtn('edit-layout', 'All Content Structures') + filterBtn('vocabulary', 'All Vocabularies') +
+        filterBtn('categories', 'All Categories') + filterBtn('tag', 'All Tags') +
+      '</div>' +
+      '<div class="analysis"><table class="table">' +
+        '<thead><tr><th>Category</th><th>Assets Volume</th><th>% of Assets</th></tr></thead>' +
+        '<tbody>' + body + '</tbody></table>' +
+        '<nav class="pagination" aria-label="Pagination">' +
+          '<button class="pagination__size btn btn--borderless btn--sm" type="button">20 Items' + ico('caret-bottom', 'lexicon-icon-sm') + '</button>' +
+          '<span class="pagination__summary">Showing 1 to ' + rows.length + ' of ' + rows.length + ' entries.</span>' +
+          '<ul class="pagination__pages"><li><button class="pagination__btn" aria-label="Previous" disabled>' + ico('angle-left') + '</button></li>' +
+          '<li><button class="pagination__btn is-active" aria-current="page">1</button></li>' +
+          '<li><button class="pagination__btn" aria-label="Next" disabled>' + ico('angle-right') + '</button></li></ul>' +
+        '</nav>' +
+      '</div>' +
+    '</div></section>';
+  }
+
+  function expiredCard() {
+    return '<section class="sheet"><div class="panel">' +
+      '<header class="section section--borderless"><h3 class="section__title">Expired Assets</h3></header>' +
+      '<p class="panel__text">This report provides a list of assets that have reached their expiration date.</p>' +
+      '<ul class="list" style="margin-top: var(--spacing-4)">' +
+        '<li class="list__row"><div class="list__content"><span class="list__title">spring-promo-banner.png</span><span class="list__subtitle">0 Usages</span></div>' +
+        '<div class="list__actions"><button class="btn btn--borderless btn--sm btn--icon" type="button" aria-label="View">' + ico('view') + '</button></div></li>' +
+      '</ul>' +
+    '</div></section>';
+  }
+
+  function renderDashboard() {
+    return '<div class="page__head"><h1 class="page__title">Dashboard</h1>' +
+        '</div>' +
+      '<div class="tabs-row"><nav class="navbar" aria-label="Dashboard Sections"><ul class="navbar__list">' +
+        '<li><a href="#/dashboard" class="navbar__item is-active" aria-current="page">Inventory</a></li>' +
+        '<li><a href="#/dashboard" class="navbar__item">Performance</a></li>' +
+      '</ul></nav></div>' +
+      '<div class="dash">' +
+        '<div class="dash__filters">' +
+          '<button class="btn btn--secondary btn--sm" type="button">' + ico('box-container') + 'All Spaces' + ico('caret-bottom', 'lexicon-icon-sm') + '</button>' +
+          '<button class="btn btn--secondary btn--sm" type="button">' + ico('automatic-translate') + 'All Languages' + ico('caret-bottom', 'lexicon-icon-sm') + '</button>' +
+        '</div>' +
+        '<div class="dash__block"><header class="section section--sm section--borderless">' + ico('cards2') + '<h2 class="section__title">What Is New</h2></header>' +
+          '<div class="dash__grid">' + whatIsNewCard('content') + whatIsNewCard('file') + '</div></div>' +
+        '<div class="dash__block"><header class="section section--sm section--borderless">' + ico('polls') + '<h2 class="section__title">Assets Distribution</h2></header>' +
+          analysisCard() + '</div>' +
+        '<div class="dash__block"><header class="section section--sm section--borderless">' + ico('change-list') + '<h2 class="section__title">Health and Usage</h2></header>' +
+          expiredCard() + '</div>' +
+      '</div>';
+  }
+
+  /* ═════════ List views ═════════ */
+  function filterLabels(params, keys) {
+    var out = [];
+    keys.forEach(function (k) {
+      var v = params[k];
+      if (!v) return;
+      var text;
+      if (k === 'created') text = 'Create Date: ' + (PERIODS[v] || ('Last ' + v + ' Days'));
+      else if (k === 'type') text = 'Asset Type: ' + (KIND_LABEL[v] || v);
+      else if (k === 'category') text = 'Category: ' + (v === 'none' ? 'No Category' : v);
+      out.push({ key: k, text: text });
+    });
+    return out;
+  }
+
+  function toolbar(newLabel, newPrimary) {
+    return '<div class="management-toolbar"><div class="management-toolbar__bar">' +
+      '<label class="checkbox" aria-label="Select All Items on the Page"><input type="checkbox" class="checkbox__input">' +
+        '<span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg><svg class="checkbox__icon checkbox__icon--hr"><use href="#hr"></use></svg></span></label>' +
+      '<button class="btn btn--borderless btn--sm" type="button">' + ico('filter') + 'Filter' + ico('caret-bottom', 'lexicon-icon-sm') + '</button>' +
+      '<div class="management-toolbar__search"><div class="search">' +
+        '<input class="input__field search__field" type="search" placeholder="Search" aria-label="Search">' +
+        '<button class="search__submit" aria-label="Search" type="button">' + ico('search') + '</button></div></div>' +
+      '<button class="btn ' + (newPrimary ? 'btn--primary' : 'btn--secondary') + ' btn--sm" type="button">' + newLabel + (newPrimary ? '' : ico('caret-bottom', 'lexicon-icon-sm')) + '</button>' +
+    '</div></div>';
+  }
+
+  function resultsBar(count, labels) {
+    if (!labels.length) return '';
+    return '<div class="management-toolbar__results">' +
+      '<span class="results-labels"><span class="management-toolbar__results-text">' + plural(count, 'Result', 'Results') + ' Found for</span>' +
+      labels.map(function (l) {
+        return '<span class="label label--secondary">' + esc(l.text) +
+          '<button class="label__close" type="button" aria-label="Remove Filter ' + esc(l.text) + '" data-remove="' + l.key + '">' + ico('times-small') + '</button></span>';
+      }).join('') + '</span>' +
+      '<button class="management-toolbar__results-clear btn btn--borderless btn--sm" type="button" data-clear>Clear</button>' +
+    '</div>';
+  }
+
+  function pagination(n) {
+    return '<nav class="pagination" aria-label="Pagination">' +
+      '<button class="pagination__size btn btn--borderless btn--sm" type="button">20 Items' + ico('caret-bottom', 'lexicon-icon-sm') + '</button>' +
+      '<span class="pagination__summary">' + (n ? 'Showing 1 to ' + Math.min(n, 20) + ' of ' + n + ' entries.' : 'No entries.') + '</span>' +
+      '<ul class="pagination__pages"><li><button class="pagination__btn" aria-label="Previous" disabled>' + ico('angle-left') + '</button></li>' +
+      '<li><button class="pagination__btn is-active" aria-current="page">1</button></li>' +
+      '<li><button class="pagination__btn" aria-label="Next" disabled>' + ico('angle-right') + '</button></li></ul></nav>';
+  }
+
+  function table(heads, rows, colspan, empty) {
+    return '<div class="table-wrap"><table class="table table--list table--head-bordered table--hover">' +
+      '<thead><tr>' + heads.map(function (h) { return '<th' + (h === '' ? ' class="table__cell--gutter" aria-label="Item Selection"' : '') + '>' + h + '</th>'; }).join('') + '</tr></thead>' +
+      '<tbody>' + (rows.length ? rows.join('') : '<tr class="row-empty"><td colspan="' + colspan + '"><span class="cell-muted">' + empty + '</span></td></tr>') + '</tbody>' +
+    '</table></div>';
+  }
+
+  function checkboxCell() {
+    return '<td class="table__cell--gutter"><label class="checkbox" aria-label="Select Item"><input type="checkbox" class="checkbox__input">' +
+      '<span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td>';
+  }
+  function dateCell(d) { return '<td>' + fmt(d) + '</td>'; }
+
+  function renderAssets(view, params) {
+    var kind = view === 'contents' ? 'content' : view === 'files' ? 'file' : null;
+    var title = view === 'contents' ? 'Contents' : view === 'files' ? 'Files' : 'All';
+    var list = ASSETS.filter(function (a) {
+      if (kind && a.kind !== kind) return false;
+      if (params.created && !inPeriod(a.created, +params.created)) return false;
+      if (params.category === 'none' && a.cats.length) return false;
+      if (params.category && params.category !== 'none' && a.cats.indexOf(params.category) < 0) return false;
+      return true;
+    }).sort(function (a, b) { return b.created - a.created; });
+
+    var rows = list.map(function (a) {
+      var t = TYPES[a.type] || TYPES['Document'];
+      var s = SPACES[a.space];
+      var tone = a.status === 'Approved' ? 'label--success' : 'label--secondary';
+      return '<tr>' + checkboxCell() +
+        '<td><span class="table__title-wrap">' + ico(t.icon, 'table__icon ' + t.cls) + '<a href="#" class="table__title">' + esc(a.title) + '</a></span></td>' +
+        '<td>' + a.type + '</td>' +
+        '<td><span class="cell-inline"><span class="sticker sticker--sm sticker--outline ' + s.tone + '">' + s.initial + '</span>' + esc(s.name) + '</span></td>' +
+        '<td><span class="cell-inline">' + ico('user', 'cell-muted') + esc(a.author) + '</span></td>' +
+        dateCell(a.created) +
+        '<td><span class="label label--sm ' + tone + '">' + a.status + '</span></td>' +
+        '<td class="table__cell--gutter"><button class="btn btn--borderless btn--xs btn--icon" type="button" aria-label="Actions">' + ico('ellipsis-v') + '</button></td>' +
+      '</tr>';
+    });
+
+    return '<div class="page__head"><h1 class="page__title">' + title + '</h1></div>' +
+      toolbar('New', false) +
+      resultsBar(list.length, filterLabels(params, ['created', 'category'])) +
+      table(['', 'Title', 'Type', 'Space', 'Author', 'Create Date', 'Status', ''], rows, 8, 'No Assets Found') +
+      pagination(list.length);
+  }
+
+  function categorizationTabs(active) {
+    return '<div class="tabs-row"><nav class="navbar" aria-label="Categorization Sections"><ul class="navbar__list">' +
+      '<li><a href="#/vocabularies" class="navbar__item' + (active === 'vocabularies' ? ' is-active" aria-current="page' : '') + '">Vocabularies</a></li>' +
+      '<li><a href="#/tags" class="navbar__item' + (active === 'tags' ? ' is-active" aria-current="page' : '') + '">Tags</a></li>' +
+    '</ul></nav></div>';
+  }
+
+  function renderVocabularies(params) {
+    var list = VOCABS.filter(function (v) {
+      if (params.created && !inPeriod(v.created, +params.created)) return false;
+      if (params.type && !typeMatches(v.type, params.type)) return false;
+      return true;
+    });
+    var rows = list.map(function (v) {
+      var n = CATS.filter(function (c) { return c.vocab === v.id; }).length;
+      var url = href('categories', { vocabulary: v.id });
+      return '<tr>' +
+        '<td><a href="' + url + '" class="table__title">' + esc(v.name) + '</a></td>' +
+        '<td><a href="' + url + '">' + n + '</a></td>' +
+        '<td>' + TYPE_LABEL[v.type] + '</td>' +
+        '<td><span class="cell-inline">' + v.scope.map(function (s) { return '<span class="label label--sm label--secondary">' + esc(s) + '</span>'; }).join('') + '</span></td>' +
+        dateCell(v.created) +
+        '<td class="table__cell--gutter"><button class="btn btn--borderless btn--xs btn--icon" type="button" aria-label="Actions">' + ico('ellipsis-v') + '</button></td>' +
+      '</tr>';
+    });
+    return '<div class="page__head"><h1 class="page__title">Categorization</h1></div>' +
+      categorizationTabs('vocabularies') +
+      toolbar('New Vocabulary', true) +
+      resultsBar(list.length, filterLabels(params, ['created', 'type'])) +
+      table(['Title', 'Categories', 'Type', 'Scope', 'Create Date', ''], rows, 6, 'No Vocabularies Found') +
+      pagination(list.length);
+  }
+
+  function renderCategories(params) {
+    var vocab = vocabById(params.vocabulary) || VOCABS[0];
+    var list = CATS.filter(function (c) {
+      if (c.vocab !== vocab.id) return false;
+      if (params.created && !inPeriod(c.created, +params.created)) return false;
+      return true;
+    });
+    var rows = list.map(function (c) {
+      return '<tr>' + checkboxCell() +
+        '<td><span class="table__title-wrap">' + ico('categories', 'table__icon icon--basic') + '<a href="#" class="table__title">' + esc(c.name) + '</a></span></td>' +
+        '<td>0</td>' + dateCell(c.created) +
+        '<td class="table__cell--gutter"><button class="btn btn--borderless btn--xs btn--icon" type="button" aria-label="Actions">' + ico('ellipsis-v') + '</button></td>' +
+      '</tr>';
+    });
+    return '<div class="page__head"><ol class="cms-breadcrumb">' +
+        '<li class="cms-breadcrumb__item"><a href="#/vocabularies">Categorization</a>' + ico('slash', 'cms-breadcrumb__sep') + '</li>' +
+        '<li class="cms-breadcrumb__item" aria-current="page"><span>' + esc(vocab.name) + '</span>' +
+          '<button class="cms-breadcrumb__action" type="button" aria-label="More Actions">' + ico('ellipsis-v', 'lexicon-icon-sm') + '</button></li>' +
+      '</ol></div>' +
+      toolbar('New Category', true) +
+      resultsBar(list.length, filterLabels(params, ['created', 'type'])) +
+      table(['', 'Title', 'Subcategories', 'Create Date', ''], rows, 5, 'No Categories Found') +
+      pagination(list.length);
+  }
+
+  function renderTags(params) {
+    var list = TAGS.filter(function (t) {
+      if (params.created && !inPeriod(t.created, +params.created)) return false;
+      if (params.type && t.type !== params.type) return false;
+      return true;
+    }).sort(function (a, b) { return b.created - a.created; });
+    var rows = list.map(function (t) {
+      return '<tr>' + checkboxCell() +
+        '<td><span class="table__title-wrap">' + ico('tag', 'table__icon icon--basic') + '<a href="#" class="table__title">' + esc(t.name) + '</a></span></td>' +
+        '<td>' + t.usages + '</td>' + dateCell(t.created) +
+        '<td class="table__cell--gutter"><button class="btn btn--borderless btn--xs btn--icon" type="button" aria-label="Actions">' + ico('ellipsis-v') + '</button></td>' +
+      '</tr>';
+    });
+    return '<div class="page__head"><h1 class="page__title">Categorization</h1></div>' +
+      categorizationTabs('tags') +
+      toolbar('New Tag', true) +
+      resultsBar(list.length, filterLabels(params, ['created', 'type'])) +
+      table(['', 'Title', 'Usages', 'Create Date', ''], rows, 5, 'No Tags Found') +
+      pagination(list.length);
+  }
+
+  /* ═════════ Router ═════════ */
+  var NAV = { dashboard: 'dashboard', all: 'all', contents: 'contents', files: 'files', vocabularies: 'categorization', categories: 'categorization', tags: 'categorization' };
+  var TITLES = { dashboard: 'Dashboard', all: 'All', contents: 'Contents', files: 'Files', vocabularies: 'Vocabularies', categories: 'Categories', tags: 'Tags' };
+
+  function render() {
+    var r = parse();
+    var view = NAV[r.view] ? r.view : 'dashboard';
+    var html;
+    if (view === 'dashboard') html = renderDashboard();
+    else if (view === 'vocabularies') html = renderVocabularies(r.params);
+    else if (view === 'categories') html = renderCategories(r.params);
+    else if (view === 'tags') html = renderTags(r.params);
+    else html = renderAssets(view, r.params);
+    /* Write to every #page: a host frame may keep more than one copy of the document body. */
+    $$('#page').forEach(function (el) { el.innerHTML = html; el.scrollTop = 0; });
+    document.title = TITLES[view] + ' - CMS';
+
+    $$('[data-nav]').forEach(function (a) {
+      var on = a.getAttribute('data-nav') === NAV[view];
+      a.classList.toggle('is-active', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+  }
+
+  if (!framed) { try { history.replaceState({ route: current }, ''); } catch (err) {} }
+  window.addEventListener('popstate', function (e) {
+    current = (e.state && e.state.route) || '#/dashboard';
+    render();
+  });
+
+  /* ═════════ Interactions ═════════ */
+  function closeMenus(except) {
+    $$('[data-menu].is-open').forEach(function (m) {
+      if (m === except) return;
+      m.classList.remove('is-open');
+      var t = $('[data-menu-trigger]', m); if (t) t.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    var link = e.target.closest('a[href^="#/"]');
+    if (link) { e.preventDefault(); closeMenus(); navigate(link.getAttribute('href')); return; }
+    var dead = e.target.closest('a[href="#"]');
+    if (dead) e.preventDefault();
+
+    var trig = e.target.closest('[data-menu-trigger]');
+    if (trig) {
+      var m = trig.closest('[data-menu]');
+      closeMenus(m);
+      var open = m.classList.toggle('is-open');
+      trig.setAttribute('aria-expanded', String(open));
+      return;
+    }
+    if (!e.target.closest('[data-menu]')) closeMenus();
+
+    var per = e.target.closest('[data-period]');
+    if (per) { period[per.getAttribute('data-kind')] = +per.getAttribute('data-period'); render(); return; }
+
+    var rm = e.target.closest('[data-remove]');
+    if (rm) {
+      var r = parse();
+      delete r.params[rm.getAttribute('data-remove')];
+      navigate(href(r.view, r.params));
+      return;
+    }
+    if (e.target.closest('[data-clear]')) {
+      var r2 = parse();
+      navigate(href(r2.view, r2.params.vocabulary ? { vocabulary: r2.params.vocabulary } : {}));
+      return;
+    }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenus(); });
+
+  render();
+})();
+</script>
+</body>
+</html>
