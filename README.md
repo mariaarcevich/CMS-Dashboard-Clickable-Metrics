@@ -13,9 +13,9 @@ Prototype of the Liferay CMS **Dashboard › Inventory** tab where every number 
 | **N Vocabularies** | Categorization › Vocabularies, filtered by create date + asset type |
 | **N Categories** | The vocabulary's category list, filtered by create date + asset type |
 | **N Tags** | Categorization › Tags, filtered by create date + asset type |
-| **Inventory Analysis** — the count next to each bar | Assets › All, filtered by *Category: X* (or *No Category*) |
+| **Inventory Analysis** — any bar (track or count) | Assets › All, filtered by *Category: X* (or *No Category*) |
 
-- Card headlines and bar counts are dark, underlined links; vocabulary / category / tag counts are borderless buttons.
+- Card headlines and bar counts are dark, underlined links (the whole bar is clickable); vocabulary / category / tag counts are borderless buttons.
 - Counts of 0 are plain text (they would lead to an empty list).
 - The period selector on each card (Last 7 / 30 / 90 Days) recalculates the numbers and the filter the links apply.
 - Destination lists show the applied filters as removable labels in the results bar, with **Clear**.

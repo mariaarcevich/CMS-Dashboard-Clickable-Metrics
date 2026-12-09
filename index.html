@@ -99,10 +99,13 @@
   .analysis th:last-child, .analysis td:last-child { width: 140px; text-align: right; }
   .analysis td:last-child { font-weight: var(--font-weight-bold); }
   .analysis td:first-child { font-weight: var(--font-weight-bold); }
-  /* Bar count = the only link in the row: dark underlined, same style as the card headlines */
-  a.progress__value { color: var(--color-dark); text-decoration: underline; text-decoration-thickness: calc(var(--spacing-1) / 2); text-underline-offset: var(--spacing-1); border-radius: var(--rounded-sm); }
-  a.progress__value:hover { color: var(--color-dark); text-decoration-thickness: var(--spacing-1); }
-  a.progress__value:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
+  /* The whole bar (track + count) is one link; the count reads as a dark underlined link like the card headlines */
+  .bar-link { display: block; padding: var(--spacing-4) 0; border-radius: var(--rounded-sm); color: inherit; text-decoration: none; cursor: pointer; }
+  .bar-link:hover { color: inherit; }
+  .bar-link:hover .progress__fill { background: var(--color-primary-d1); }
+  .bar-link .progress__value { color: var(--color-dark); text-decoration: underline; text-decoration-thickness: calc(var(--spacing-1) / 2); text-underline-offset: var(--spacing-1); }
+  .bar-link:hover .progress__value { text-decoration-thickness: var(--spacing-1); }
+  .bar-link:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
   .analysis .pagination, .panel .pagination { padding: var(--spacing-4) 0 0; }
 
   /* ── List views (Contents / Files / All / Categorization) ── */
@@ -438,8 +441,9 @@
       var label = 'View ' + plural(n, 'Asset', 'Assets') + (key === '__none' ? ' with No Category' : ' in ' + name);
       return '<tr>' +
         '<td>' + esc(name) + '</td>' +
-        '<td><div class="progress"><div class="progress__bar"><div class="progress__fill" style="width: ' + pct + '"></div></div>' +
-          '<a class="progress__value" href="' + url + '" aria-label="' + esc(label) + '" title="' + esc(label) + '">' + n + '</a></div></td>' +
+        '<td><a class="bar-link" href="' + url + '" aria-label="' + esc(label) + '" title="' + esc(label) + '">' +
+          '<div class="progress"><div class="progress__bar"><div class="progress__fill" style="width: ' + pct + '"></div></div>' +
+          '<span class="progress__value">' + n + '</span></div></a></td>' +
         '<td>' + pct + '</td>' +
       '</tr>';
     }).join('');
